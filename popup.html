@@ -1,0 +1,435 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Profile Clipboard Isolator</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    /* ── Reset & Base ──────────────────────────────────────────────────── */
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg-base:    #0d0d1a;
+      --bg-card:    #13131f;
+      --bg-item:    #1a1a2e;
+      --bg-item-hover: #1f1f35;
+      --accent:     #8b5cf6;
+      --accent-dim: #6d28d9;
+      --accent-glow: rgba(139, 92, 246, 0.35);
+      --text-primary:   #f0f0ff;
+      --text-secondary: #9090b0;
+      --text-muted:     #5050708;
+      --border:     rgba(139, 92, 246, 0.2);
+      --border-subtle: rgba(255,255,255,0.06);
+      --radius:     12px;
+      --radius-sm:  8px;
+    }
+
+    body {
+      font-family: 'Inter', system-ui, sans-serif;
+      background: var(--bg-base);
+      color: var(--text-primary);
+      width: 360px;
+      min-height: 480px;
+      max-height: 600px;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* ── Header ───────────────────────────────────────────────────────── */
+    .header {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 18px 18px 14px;
+      border-bottom: 1px solid var(--border-subtle);
+      background: linear-gradient(135deg, #13131f 0%, #0d0d1a 100%);
+      flex-shrink: 0;
+    }
+
+    .header-icon {
+      width: 40px;
+      height: 40px;
+      background: linear-gradient(135deg, var(--accent), var(--accent-dim));
+      border-radius: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 20px;
+      box-shadow: 0 0 16px var(--accent-glow);
+      flex-shrink: 0;
+    }
+
+    .header-text h1 {
+      font-size: 13px;
+      font-weight: 700;
+      letter-spacing: 0.5px;
+      color: var(--text-primary);
+      line-height: 1.2;
+    }
+
+    .header-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      font-size: 10px;
+      font-weight: 500;
+      color: #4ade80;
+      background: rgba(74, 222, 128, 0.12);
+      border: 1px solid rgba(74, 222, 128, 0.25);
+      border-radius: 20px;
+      padding: 2px 8px;
+      margin-top: 3px;
+    }
+
+    .header-badge::before {
+      content: '';
+      width: 5px;
+      height: 5px;
+      background: #4ade80;
+      border-radius: 50%;
+      box-shadow: 0 0 6px #4ade80;
+      animation: pulse 2s infinite;
+    }
+
+    /* ── Shortcut Bar ─────────────────────────────────────────────────── */
+    .shortcut-bar {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      padding: 7px 14px;
+      background: rgba(139,92,246,0.08);
+      border-bottom: 1px solid var(--border-subtle);
+      flex-shrink: 0;
+    }
+
+    .shortcut-label {
+      font-size: 10px;
+      color: var(--text-secondary);
+    }
+
+    .shortcut-key {
+      display: inline-flex;
+      align-items: center;
+      gap: 3px;
+      font-size: 10px;
+      font-weight: 600;
+      color: var(--accent);
+    }
+
+    .key-chip {
+      background: rgba(139,92,246,0.15);
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      padding: 1px 5px;
+      font-size: 9.5px;
+      color: var(--accent);
+      font-family: monospace;
+    }
+
+    @keyframes pulse {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.4; }
+    }
+
+    /* ── Scrollable Body ─────────────────────────────────────────────── */
+    .body {
+      flex: 1;
+      overflow-y: auto;
+      padding: 14px 14px 0;
+      scrollbar-width: thin;
+      scrollbar-color: var(--accent-dim) transparent;
+    }
+
+    .body::-webkit-scrollbar { width: 4px; }
+    .body::-webkit-scrollbar-track { background: transparent; }
+    .body::-webkit-scrollbar-thumb { background: var(--accent-dim); border-radius: 4px; }
+
+    /* ── Section Labels ──────────────────────────────────────────────── */
+    .section-label {
+      font-size: 9.5px;
+      font-weight: 600;
+      letter-spacing: 1px;
+      text-transform: uppercase;
+      color: var(--text-secondary);
+      margin-bottom: 8px;
+    }
+
+    /* ── Current Clipboard Card ──────────────────────────────────────── */
+    .current-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 12px 14px;
+      margin-bottom: 16px;
+      box-shadow: 0 0 20px rgba(139,92,246,0.08);
+    }
+
+    .current-text {
+      font-size: 12.5px;
+      color: var(--text-primary);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      min-height: 18px;
+      line-height: 1.5;
+    }
+
+    .current-text.empty {
+      color: var(--text-secondary);
+      font-style: italic;
+    }
+
+    .current-actions {
+      display: flex;
+      gap: 6px;
+      margin-top: 10px;
+    }
+
+    .btn-icon {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      width: 30px;
+      height: 30px;
+      border-radius: 7px;
+      border: 1px solid var(--border-subtle);
+      background: transparent;
+      color: var(--text-secondary);
+      cursor: pointer;
+      font-size: 14px;
+      transition: all 0.15s ease;
+    }
+
+    .btn-icon:hover {
+      background: rgba(139,92,246,0.15);
+      color: var(--accent);
+      border-color: var(--border);
+      transform: scale(1.05);
+    }
+
+    .btn-icon.danger:hover {
+      background: rgba(239,68,68,0.12);
+      color: #f87171;
+      border-color: rgba(239,68,68,0.25);
+    }
+
+    /* ── History Section ─────────────────────────────────────────────── */
+    .history-section {
+      margin-bottom: 14px;
+    }
+
+    .history-empty {
+      text-align: center;
+      padding: 28px 0;
+      color: var(--text-secondary);
+      font-size: 12px;
+    }
+
+    .history-empty .history-empty-icon {
+      font-size: 28px;
+      display: block;
+      margin-bottom: 8px;
+      opacity: 0.4;
+    }
+
+    .history-list {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .history-item {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      background: var(--bg-item);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-sm);
+      padding: 10px 12px;
+      cursor: pointer;
+      transition: all 0.15s ease;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .history-item::before {
+      content: '';
+      position: absolute;
+      left: 0; top: 0; bottom: 0;
+      width: 3px;
+      background: transparent;
+      border-radius: 0 2px 2px 0;
+      transition: background 0.15s;
+    }
+
+    .history-item:hover {
+      background: var(--bg-item-hover);
+      border-color: var(--border);
+      transform: translateX(2px);
+    }
+
+    .history-item:hover::before {
+      background: var(--accent);
+    }
+
+    .history-item.active {
+      border-color: var(--border);
+      background: rgba(139,92,246,0.08);
+    }
+
+    .history-item.active::before {
+      background: var(--accent);
+      box-shadow: 0 0 8px var(--accent-glow);
+    }
+
+    .history-item-content {
+      flex: 1;
+      min-width: 0;
+    }
+
+    .history-item-text {
+      font-size: 12px;
+      color: var(--text-primary);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      line-height: 1.4;
+    }
+
+    .history-item-time {
+      font-size: 10px;
+      color: var(--text-secondary);
+      margin-top: 2px;
+    }
+
+    .history-item-actions {
+      display: flex;
+      gap: 4px;
+      opacity: 0;
+      transition: opacity 0.15s;
+      flex-shrink: 0;
+    }
+
+    .history-item:hover .history-item-actions {
+      opacity: 1;
+    }
+
+    /* ── Footer ──────────────────────────────────────────────────────── */
+    .footer {
+      padding: 12px 14px 14px;
+      border-top: 1px solid var(--border-subtle);
+      flex-shrink: 0;
+      background: var(--bg-base);
+    }
+
+    .btn-clear {
+      width: 100%;
+      height: 38px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+      border-radius: var(--radius-sm);
+      border: 1px solid rgba(239,68,68,0.25);
+      background: rgba(239,68,68,0.08);
+      color: #f87171;
+      font-family: inherit;
+      font-size: 12px;
+      font-weight: 600;
+      letter-spacing: 0.5px;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+
+    .btn-clear:hover {
+      background: rgba(239,68,68,0.16);
+      border-color: rgba(239,68,68,0.5);
+      box-shadow: 0 0 16px rgba(239,68,68,0.15);
+    }
+
+    /* ── Toast ───────────────────────────────────────────────────────── */
+    #toast {
+      position: fixed;
+      bottom: 16px;
+      left: 50%;
+      transform: translateX(-50%) translateY(60px);
+      background: rgba(139,92,246,0.9);
+      color: white;
+      font-size: 11.5px;
+      font-weight: 500;
+      padding: 7px 16px;
+      border-radius: 20px;
+      pointer-events: none;
+      transition: transform 0.25s cubic-bezier(0.34,1.56,0.64,1), opacity 0.25s;
+      opacity: 0;
+      z-index: 999;
+      white-space: nowrap;
+    }
+
+    #toast.show {
+      transform: translateX(-50%) translateY(0);
+      opacity: 1;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- ── Header ──────────────────────────────────────────────────── -->
+  <div class="header">
+    <div class="header-icon">📋</div>
+    <div class="header-text">
+      <h1>PROFILE CLIPBOARD ISOLATOR</h1>
+      <div class="header-badge" id="statusBadge">Isolated &amp; Active</div>
+    </div>
+  </div>
+
+  <!-- ── Shortcut Bar ──────────────────────────────────────────────── -->
+  <div class="shortcut-bar">
+    <span class="shortcut-label">Isolated paste:</span>
+    <span class="shortcut-key">
+      <span class="key-chip">Ctrl</span>+<span class="key-chip">Alt</span>+<span class="key-chip">Shift</span>
+    </span>
+  </div>
+
+  <!-- ── Body ────────────────────────────────────────────────────── -->
+  <div class="body">
+
+    <!-- Current Clipboard -->
+    <div class="section-label">Current Clipboard Value</div>
+    <div class="current-card">
+      <div class="current-text empty" id="currentText">Nothing copied yet in this profile</div>
+      <div class="current-actions">
+        <button class="btn-icon" id="copyCurrentBtn" title="Copy to OS clipboard">📋</button>
+        <button class="btn-icon danger" id="clearCurrentBtn" title="Clear current clipboard">🗑️</button>
+      </div>
+    </div>
+
+    <!-- History -->
+    <div class="history-section">
+      <div class="section-label">Clipboard History</div>
+      <div id="historyContainer">
+        <div class="history-empty">
+          <span class="history-empty-icon">🗂️</span>
+          Start copying to build history
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- ── Footer ──────────────────────────────────────────────────── -->
+  <div class="footer">
+    <button class="btn-clear" id="clearHistoryBtn">🗑️ &nbsp;CLEAR ALL HISTORY</button>
+  </div>
+
+  <!-- Toast -->
+  <div id="toast"></div>
+
+  <script src="popup.js"></script>
+</body>
+</html>
